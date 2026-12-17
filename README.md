@@ -1,109 +1,62 @@
-# Neo4j database on remote server. Case is used on Ubuntu
+# srv-neo4j
 
-**NOTE:** This service needs a static ip.
+Docker Compose setup to run Neo4j on a remote Ubuntu server, with its data on a separate disk.
 
-**NOTE:** Activate termination protection on the EC2!!!
+- For anyone running their own Neo4j on a cloud VM (written for AWS EC2 with an EBS volume).
+- Uses Docker Compose, Make and [humble-cli](https://github.com/marcopeg/humble-cli) (a Docker Compose wrapper).
+- Runs the `neo4j:4.1.1` image, with the Graph Data Science plugin in `plugins/`.
 
-## Install Docker:
-[Get Docker CE for Ubuntu | Docker Documentation](https://docs.docker.com/install/linux/docker-ce/ubuntu/)
+Status: old (2020), not maintained. Versions and install steps are out of date.
 
-```
-sudo apt-get update
+Before you start:
+- The server needs a static IP.
+- Turn on termination protection for the EC2 instance.
 
-sudo apt-get install \
-    apt-transport-https \
-    ca-certificates \
-    curl \
-    gnupg-agent \
-    software-properties-common
+## Quick start
 
-curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo apt-key add -
+1. Prepare the server: Docker, Docker Compose, humble-cli and Make. See [docs/server-setup.md](docs/server-setup.md).
+2. Clone the repo:
+   ```
+   git clone https://github.com/alialfredji/srv-neo4j.git
+   cd srv-neo4j
+   ```
+3. Create `.env.local` with your own settings. Use `.env` as the example.
+4. Check if the data disk is initialized:
+   ```
+   make status
+   ```
+5. Get more info about the disk. Set `INSTANCE_DISK_PATH` to the right disk path:
+   ```
+   make info
+   ```
+6. Mount the disk to `/docker-data`:
+   ```
+   make mount-disk
+   ```
+7. Start Neo4j:
+   ```
+   make run-neo4j
+   ```
 
-sudo apt-key fingerprint 0EBFCD88
+Important: set up automatic snapshots or a backup container so you don't lose data.
 
-sudo add-apt-repository \
-   "deb [arch=amd64] https://download.docker.com/linux/ubuntu \
-   $(lsb_release -cs) \
-   stable"
-   
-sudo apt-get update
+## Usage
 
-sudo apt-get install docker-ce docker-ce-cli containerd.io
+- `make run-neo4j`: (re)create the Neo4j container and follow the logs.
+- `make stop-neo4j`: stop and remove the Neo4j container.
+- `make status`, `make info`: show disk info.
+- `make mount-disk`, `make unmount-disk`: mount or unmount the data disk.
+- `make resize-disk`: grow the filesystem after resizing the volume.
 
-sudo groupadd docker
+### Resize the EBS volume
 
-sudo gpasswd -a $USER docker
+1. In your cloud console, edit the volume to the new size.
+2. When disk initialization is done, log in to the server and run:
+   ```
+   make info
+   make resize-disk
+   ```
 
-newgrp docker
+## Docs
 
-docker run hello-world
-```
-
-## Install other needed modules
-
-#### Docker Compose:
-
-[From Docker docs](https://docs.docker.com/compose/install/)
-
-```
-sudo curl -L "https://github.com/docker/compose/releases/download/1.23.2/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
-
-sudo chmod +x /usr/local/bin/docker-compose
-```
-
-#### HumbleClI
-
-```
-git clone https://github.com/marcopeg/humble-cli.git /home/ubuntu/.humble-cli
-
-sudo ln -s /home/ubuntu/.humble-cli/bin/humble.sh /usr/local/bin/humble
-```
-
-#### MakeCLI
-
-```
-sudo apt-get install make
-```
-
-## Clone repo
-
-```
-git clone https://github.com/alialfredji/srv-neo4j.git
-cd srv-neo4j
-```
-
-Create `.env.local` with your costum environment variables, use `.env` as example.
-
-## Manage instance volume and run postgres
-
-1. Check if disk is initialized
-    ````
-    make status
-    ````
-2. Get more info about disk. Use env INSTANCE_DISK_PATH to set the right disk path
-    ````
-    make info
-    ````
-3. Mount disk to /docker-data
-    ```
-    make mount-disk
-    ```
-4. Start neo4j container
-    ```
-    make run-neo4j
-    ```
-5. Your container should be running now :)
-
-**IMPORTANT:** set the automatic snapshot so you dont lose data or setup a backup container!!!
-
-## Resize EBS Volume
-
-From your cloud console, edit the volume to the new desired size.
-
-* When disk initialization is done, login to machine and run:
-    ````
-    make info
-
-    make resize-disk
-    ````
-
+- [docs/server-setup.md](docs/server-setup.md): install Docker and the other tools on Ubuntu.
